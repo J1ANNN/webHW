@@ -87,7 +87,8 @@ function nav_active($file) {
       </ul>
       <div class="d-flex ms-auto justify-content-end">
         <?php if (isset($_SESSION["account"])): ?>
-          <span class="navbar-text text-white me-2">歡迎, <?= htmlspecialchars($_SESSION["account"]) ?></span>
+          <span class="navbar-text text-white me-2">歡迎, <?= htmlspecialchars($_SESSION["name"] ?? $_SESSION["account"]) ?></span>
+          <a href="profile.php" class="btn btn-outline-light me-2">個人資料</a>
           <a href="logout.php" class="btn btn-outline-light">登出</a>
         <?php else: ?>
           <a href="login.php" class="btn btn-outline-light">登入</a>

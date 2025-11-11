@@ -76,6 +76,7 @@
   }
 </style>
 
+
 <?php
 // 檢查是否登入
 if (!isset($_SESSION["account"])) {
@@ -88,6 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   // 直接從 session 取得
   $name = htmlspecialchars($_SESSION["name"] ?? "", ENT_QUOTES, 'UTF-8');
   $role = $_SESSION["role"] ?? "student";
+  $role_code = $_SESSION['role_code'] ?? '';
   $status_display = array(
     "teacher" => "教職員",
     "student" => "學生"
@@ -101,7 +103,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $price = 0;
   $dinner_text = "";
 
-  if ($role === "teacher") {
+  // 教職員免費，學會幹部 (role_code === 'M') 也視同教職員
+  $is_teacher_like = ($role === "teacher" || $role_code === 'M');
+  if ($is_teacher_like) {
     $price_display = "<p style='color: green; font-weight: bold; font-size: 18px;'>教職員免費!</p>";
     $dinner_text = $has_dinner ? "需要晚餐" : "不需要晚餐";
   } else {
@@ -153,5 +157,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 
 </body>
-<?php include_once 'footer.php'; ?>
+
 </html>

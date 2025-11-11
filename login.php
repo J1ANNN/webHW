@@ -1,34 +1,71 @@
 <?php
-include 'headd.php'; // 已在 headd.php 啟動 session，不需重複
+include 'headd.php'; 
 
-
-// 五組帳號、密碼、姓名、身分（關聯式陣列）
-$users = [
-  "root"  => ["password" => "password", "name" => "管理員", "role" => "teacher"],
-  "user1" => ["password" => "pw1", "name" => "小明",   "role" => "student"],
-  "user2" => ["password" => "pw2", "name" => "小華",   "role" => "student"],
-  "user3" => ["password" => "pw3", "name" => "小美",   "role" => "student"],
-  "user4" => ["password" => "pw4", "name" => "小強",   "role" => "student"],
-];
-
+$host = "localhost";
+$dbname = "practice";
+$user = "root";
+$pass = "";
 $msg = $_GET["msg"] ?? "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
   $account = $_POST["account"] ?? "";
   $password = $_POST["password"] ?? "";
 
-  if (isset($users[$account]) && $users[$account]["password"] === $password) {
-    $_SESSION["account"] = $account;
-    $_SESSION["name"] = $users[$account]["name"];
-    $_SESSION["role"] = $users[$account]["role"];
-    header("Location: success.php");
-    exit;
-  } else {
-    header("Location: login.php?msg=帳號或密碼錯誤");
-    exit;
+  $conn = mysqli_connect($host, $user, $pass, $dbname);
+  if (!$conn) {
+    die("資料庫連線失敗：" . mysqli_connect_error());
   }
+
+  // SQL injection
+  $account = mysqli_real_escape_string($conn, $account);
+  $password = mysqli_real_escape_string($conn, $password);
+
+  $sql = "SELECT * FROM user WHERE account = '$account'";
+  $result = mysqli_query($conn, $sql);
+  $row = mysqli_fetch_assoc($result);
+
+  if ($row) {
+    $stored = $row["password"];
+    $password_ok = false;
+    // 如果欄位看起來像 password_hash 的雜湊字串，使用 password_verify
+    if (is_string($stored) && preg_match('/^\$2[ayb]\$\d{2}\$/', $stored)) {
+      if (password_verify($password, $stored)) {
+        $password_ok = true;
+      }
+    } else {
+      // 舊系統可能以明文儲存，先比對明文
+      if ($stored === $password) {
+        $password_ok = true;
+      }
+    }
+
+    if ($password_ok) {
+      // 登入成功：將 session 設定
+      $_SESSION["account"] = $row["account"];
+      $_SESSION["name"] = $row["name"];
+      if ($row["role"] === "T") {
+        $_SESSION["role"] = "teacher";
+      } elseif ($row["role"] === "M") {
+        $_SESSION["role"] = "admin";
+      } else {
+        $_SESSION["role"] = "student";
+      }
+        // 原始 DB role code（大寫，如 M/T/S）
+        $_SESSION['role_code'] = strtoupper($row['role'] ?? '');
+
+    
+
+      header("Location: success.php");
+      exit;
+    }
+  }
+
+  header("Location: login.php?msg=" . urlencode("帳號或密碼錯誤"));
+  exit;
 }
 ?>
+
+
 
 <!DOCTYPE html>
 <html lang="zh-Hant">
